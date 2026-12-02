@@ -1,7 +1,7 @@
 
 # Real-Time Stock Market ETL Pipeline 📈⚡
 
-![Grafana Real-Time Stock Market Dashboard](Grafana-Dashboards/01_grafana_dashboard.png)
+![24 Hour Pair Analysis Summary](Grafana-Dashboards/24h_summary.png)
 
 An end-to-end real-time market analytics pipeline built using **Kafka, Spark Structured Streaming, PostgreSQL, Airflow, and Grafana**, deployed on **AWS EC2**.
 
@@ -46,73 +46,31 @@ Twelve Data Hourly API ──▶ Airflow (One-Time Backfill) ──────�
 
 ## 📊 Grafana Dashboard Previews
 
-### 1. Latest Stock Prices Overview
-![Latest Stock Prices](Grafana-Dashboards/02_latest_stock_prices.png)
+> **Note on Market Hours:** Although the pipeline tracks a rolling 24-hour window (`pair_analysis_24h`), regular US stock market trading hours (NYSE/NASDAQ) operate for **6.5 hours per day** (**8:00 PM – 2:30 AM IST** / 9:30 AM – 4:00 PM EST). Outside active market hours, dashboards reflect pre-market, after-hours, or the latest completed trading session data.
 
-### 2. Multi-Stock Price Trends
-![Stock Price Trends](Grafana-Dashboards/03_stock_price_trends.png)
+> **Note on Live Data:** Because the pipeline ingests real-time WebSocket ticks, minor price and volume fluctuations continuously update across 5-second dashboard refreshes during active market sessions.
 
-### 3. AAPL — Apple Inc. Live Price Trend
-![AAPL Price Chart](Grafana-Dashboards/04_aapl_price_chart.png)
+### Real-Time Candlestick & Trading Volume (Per Symbol)
 
-### 4. AMZN — Amazon.com Inc. Live Price Trend
-![AMZN Price Chart](Grafana-Dashboards/05_amzn_price_chart.png)
-
-### 5. MSFT — Microsoft Corp. Live Price Trend
-![MSFT Price Chart](Grafana-Dashboards/06_msft_price_chart.png)
-
-### 6. NVDA — NVIDIA Corp. Live Price Trend
-![NVDA Price Chart](Grafana-Dashboards/07_nvda_price_chart.png)
-
-### 7. TSLA — Tesla Inc. Live Price Trend
-![TSLA Price Chart](Grafana-Dashboards/08_tsla_price_chart.png)
+| Stock Candlestick (OHLC) | Trading Volume |
+| :---: | :---: |
+| **Apple Inc. (AAPL)**<br>![AAPL Candlestick](Grafana-Dashboards/01_aapl_candle.png) | **AAPL Volume**<br>![AAPL Volume](Grafana-Dashboards/02_aapl_vol.png) |
+| **Amazon.com Inc. (AMZN)**<br>![AMZN Candlestick](Grafana-Dashboards/03_amzn_candle.png) | **AMZN Volume**<br>![AMZN Volume](Grafana-Dashboards/04_amzn_vol.png) |
+| **Microsoft Corp. (MSFT)**<br>![MSFT Candlestick](Grafana-Dashboards/05_msft_candle.png) | **MSFT Volume**<br>![MSFT Volume](Grafana-Dashboards/06_msft_vol.png) |
+| **NVIDIA Corp. (NVDA)**<br>![NVDA Candlestick](Grafana-Dashboards/07_nvda_candle.png) | **NVDA Volume**<br>![NVDA Volume](Grafana-Dashboards/08_nvda_vol.png) |
+| **Tesla Inc. (TSLA)**<br>![TSLA Candlestick](Grafana-Dashboards/09_tsla_candle.png) | **TSLA Volume**<br>![TSLA Volume](Grafana-Dashboards/10_tsla_vol.png) |
 
 ---
 
-## ⚙️ Real-Time Pipeline Execution Logs
+## ⚙️ Airflow Orchestration & Historical Backfill
 
-### 1. Finnhub WebSocket & Kafka Producer Stream
-![Kafka Producer Output](Grafana-Dashboards/09_kafka_producer_output.png)
+The `finnhub_24h_hourly_backfill` DAG orchestrates a one-time backfill (`fetch_hourly_candles` → `load_hourly_candles` → `refresh_24h_analysis`) to populate the `candles_1h_backfill` table and initialize the 24-hour summary view.
 
-### 2. Kafka Consumer Normalized Market Events
-![Kafka Consumer Output](Grafana-Dashboards/10_kafka_consumer_output.png)
+![Airflow DAG Graph](Grafana-Dashboards/airflow_graph.png)
 
-### 3. Spark Structured Streaming Execution Stages
-![Spark Streaming Stages](Grafana-Dashboards/11_spark_streaming_stages.png)
+<details>
+<summary>🔍 View Airflow DAGs List Overview</summary>
 
----
+![Airflow DAGs Overview](Grafana-Dashboards/airflow_dags.png)
 
-## 🚀 Prerequisites & Quick Start
-
-### 1. Local Services
-Ensure Kafka, PostgreSQL, Airflow, and Grafana are running locally on their default ports:
-* **Kafka:** `localhost:9092`
-* **PostgreSQL:** `localhost:5432`
-* **Airflow:** `http://localhost:8080`
-* **Grafana:** `http://localhost:3000`
-
-### 2. Create Kafka Topic & Database Schema
-Create the five-partition `market_ticks` topic and apply `sql/postgres/schema.sql` to PostgreSQL before starting the pipeline:
-
-```bash
-kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists \
-  --topic market_ticks --partitions 5 --replication-factor 1
-```
-
-### 3. Environment Configuration
-Create your `.env` file from the example template and add your private credentials:
-
-```bash
-cp .env.example .env
-```
-
-```env
-FINNHUB_API_KEY=your_finnhub_key_here
-TWELVE_DATA_API_KEY=your_twelve_data_key_here
-POSTGRES_PASSWORD=your_postgres_password
-```
-
-### 4. Start the Live Producer
-```bash
-python3 src/producer/finnhub_websocket_producer.py
-```
+</details>
